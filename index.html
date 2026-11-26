@@ -167,7 +167,7 @@ const seFit=(g,x)=>{const a=[1,g,x,g*x];let v=0;for(let i=0;i<4;i++)for(let j=0;
 const SLH=r4(B[2])+r4(B[3]);
 const SE0=Math.sqrt(M3.V[0][0]), SE0C=seFit(0,MEAN);
 
-const st={mode:'guide',step:0,a:1,u:0,xq:60,bands:false,p:B.slice(),resid:false,cmp:3};
+const st={mode:'guide',step:0,a:1,u:0,xq:0,bands:false,p:B.slice(),resid:false,cmp:3};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- R output ---------- */
@@ -281,13 +281,13 @@ function plotSVG(W,H,s,id){
   if(n===3){g+=arrow1(F,2.2,B[0],B[0]+B[1],ACC,'',1)+txt(F,3.4,B[0]+B[1]-14,`Erfahrunghoch = ${f2(B[1])}`,ACC,'start',0);
     g+=txt(F,0,B[0],B[0].toFixed(2),LO,'start',-12).replace(`x="${F.sx(0)}"`,`x="${F.sx(0)+10}"`)+txt(F,0,B[0]+B[1],(B[0]+B[1]).toFixed(2),HI,'start',22).replace(`x="${F.sx(0)}"`,`x="${F.sx(0)+10}"`);}
   if(n===4){const x0=28,x1=38,y0=lineY(B,0,x0),y1=lineY(B,0,x1);
-    g+=`<path d="M${F.sx(x0)},${F.sy(y0)} H${F.sx(x1)} V${F.sy(y1)}" stroke="${ACC}" stroke-width="2.5" fill="none"/>`;
-    g+=txt(F,(x0+x1)/2,y0,'+10',ACC,'middle',-10)+arrow1(F,x1,y0,y1,ACC,`10 × (${f4(B[2])}) = ${f2(10*B[2])}`,1);}
+    g+=`<path d="M${F.sx(x0)},${F.sy(y0)} H${F.sx(x1)} V${F.sy(y1)}" stroke="${LO}" stroke-width="2.5" fill="none"/>`;
+    g+=txt(F,(x0+x1)/2,y0,'+10',LO,'middle',-10)+arrow1(F,x1,y0,y1,LO,`10 × (${f4(B[2])}) = ${f2(10*B[2])}`,1);}
   if(n===5){g+=dot(F,0,B[0]+B[1],'var(--hi)')+txt(F,62,B[0]+B[1]+B[2]*62,'ohne Interaktion: parallel zu Rot',HI,'middle',26);}
   if(n===6){g+=arc(F,0,B[0]+B[1],B[2],B[2]+B[3]*s.a,Math.min(230,F.pw*.4),ACC,s.a>.3?`+${f4(B[3])}`:'',s.a>.3?'Erfahrunghoch:Konfrontativ':'');g+=dot(F,0,B[0]+B[1],'var(--hi)');}
   if(n===7){const x0=58,x1=68,y0=lineY(B,1,x0),y1=lineY(B,1,x1);
-    g+=`<path d="M${F.sx(x0)},${F.sy(y0)} H${F.sx(x1)} V${F.sy(y1)}" stroke="${ACC}" stroke-width="2.5" fill="none"/>`;
-    g+=txt(F,(x0+x1)/2,y0,'+10',ACC,'middle',22)+arrow1(F,x1,y0,y1,ACC,'',1)+`<text x="${F.sx(x1)+8}" y="${F.sy(y0)+16}" fill="${ACC}" font-weight="500">10 × ${f4(SLH)} = ${f2(10*SLH)}</text>`;
+    g+=`<path d="M${F.sx(x0)},${F.sy(y0)} H${F.sx(x1)} V${F.sy(y1)}" stroke="${HI}" stroke-width="2.5" fill="none"/>`;
+    g+=txt(F,(x0+x1)/2,y0,'+10',HI,'middle',22)+arrow1(F,x1,y0,y1,HI,'',1)+`<text x="${F.sx(x1)+8}" y="${F.sy(y0)+16}" fill="${HI}" font-weight="500">10 × ${f4(SLH)} = ${f2(10*SLH)}</text>`;
     g+=arc(F,XC,lineY(B,0,XC),B[2],B[2]+B[3],Math.min(150,F.pw*.27),ACC,`+${f4(B[3])}`,'',{lo:`${f4(B[2])}`,hi:`= ${f4(SLH)}`});}
   if(n===8){const yc=lineY(B,0,XC);g+=`<circle cx="${F.sx(XC)}" cy="${F.sy(yc)}" r="9" fill="none" stroke="${ACC}" stroke-width="2.5"/>`+txt(F,XC,yc,`Schnittpunkt ≈ ${f1(XC)}`,ACC,'middle',-18);
     g+=arrow1(F,1.2,B[0],B[0]+B[1],ACC,'',1);
@@ -341,7 +341,7 @@ function render(){
   fitPre(document.querySelector('.app'));draw();}
 function tween(key,to,ms,done){if(reduce){st[key]=to;render();return;}const from=st[key],t0=performance.now();
   const stepF=t=>{const p=Math.min(1,(t-t0)/ms),e=p<.5?2*p*p:1-(-2*p+2)**2/2;st[key]=from+(to-from)*e;draw();if(p<1)requestAnimationFrame(stepF);else{render();done&&done();}};requestAnimationFrame(stepF);}
-function go(n){n=Math.max(0,Math.min(LAST,n));const prev=st.step;st.step=n;
+function go(n){n=Math.max(0,Math.min(LAST,n));const prev=st.step;st.step=n;if(n===8&&prev!==8)st.xq=0;
   if(n!==LAST)st.u=0;
   try{history.replaceState(null,'','#schritt-'+n);}catch(e){}
   if(n===6&&prev===5){st.a=0;render();tween('a',1,1400);}

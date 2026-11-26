@@ -191,19 +191,16 @@ function eqHTML(on,cen){
 const k=s=>`<span class="k">${s}</span>`;
 const STEPS=[
  {h:'Zwei Gruppen, zwei Geraden',on:[],p:()=>`<p>Therapieerfolg hängt hier von zwei Prädiktoren ab: der <b>Erfahrung</b> der Therapeut:innen (diskret: niedrig / hoch) und dem Anteil <b>konfrontativer</b> Techniken (stetig). Durch den Interaktionsterm bekommt jede Gruppe ihre eigene Gerade.</p><p>Die vier Koeffizienten im Output beschreiben diese zwei Geraden vollständig. Schritt für Schritt sehen wir, welcher Koeffizient welche Stelle der Abbildung ist.</p>`},
- {h:'Die Achsenabschnitte gelten bei Konfrontativ = 0',on:[],p:()=>`<p>Die beiden Achsenabschnitte im Output, ${k('(Intercept)')} und ${k('Erfahrunghoch')}, beziehen sich auf die Stelle, an der der stetige Prädiktor 0 ist: Konfrontativ = 0. In der Gruppe <i>niedrig</i> liegen dort keine Daten. Wir verlängern die Geraden deshalb gestrichelt bis x = 0.</p><p>Immer prüfen: Ist der Nullpunkt des stetigen Prädiktors sinnvoll interpretierbar? Wenn nicht, zentrieren (siehe Schritt 10).</p><p class="note">Achsenabschnitt heißt allgemein: vorhergesagter Wert bei x = 0. Dass das hier genau die y-Achse ist, liegt nur daran, dass die x-Achse dieser Abbildung bei 0 beginnt.</p>`},
+ {h:'Die Achsenabschnitte gelten bei Konfrontativ = 0',on:[],p:()=>`<p>Die beiden Achsenabschnitte im Output, ${k('(Intercept)')} und ${k('Erfahrunghoch')}, beziehen sich auf die Stelle, an der der stetige Prädiktor 0 ist: Konfrontativ = 0. In der Gruppe <i>niedrig</i> liegen dort keine Daten. Wir verlängern die Geraden deshalb gestrichelt bis x = 0.</p><p>Immer prüfen: Ist der Nullpunkt des stetigen Prädiktors sinnvoll interpretierbar? Wenn nicht, zentrieren (siehe letzter Schritt).</p><p class="note">Achsenabschnitt heißt allgemein: vorhergesagter Wert bei x = 0. Dass das hier genau die y-Achse ist, liegt nur daran, dass die x-Achse dieser Abbildung bei 0 beginnt.</p>`},
  {h:'(Intercept): Achsenabschnitt der Referenzgruppe',on:['b0'],p:()=>`<p>${k('(Intercept) = '+B[0].toFixed(4))} ist der vorhergesagte Therapieerfolg für die <b>Referenzgruppe</b> (Erfahrung = niedrig) bei Konfrontativ = 0.</p><p>Das ist der Punkt, an dem die rote Gerade bei x = 0 liegt (hier: wo sie die y-Achse schneidet).</p>`},
  {h:'Erfahrunghoch: Abstand der Achsenabschnitte',on:['b1'],p:()=>`<p>${k('Erfahrunghoch = '+B[1].toFixed(4))} ist kein Punkt, sondern der <b>Abstand zwischen den beiden Achsenabschnitten</b>:</p><p style="font:500 18px 'Fira Mono',monospace">${f4(B[0])} + (${f4(B[1])}) = ${f4(r4(B[0])+r4(B[1]))}</p><p>${f4(r4(B[0])+r4(B[1]))} ist also der Achsenabschnitt der Gruppe, die mit 1 kodiert ist (Erfahrung = hoch): der Startpunkt ihrer Geraden bei Konfrontativ = 0.</p><p>Achtung: ${f4(B[1])} ist der Gruppenunterschied <b>nur bei Konfrontativ = 0</b>.</p>`},
- {h:'Konfrontativ: Steigung der Referenzgruppe',on:['b2'],p:()=>`<p>${k('Konfrontativ = '+B[2].toFixed(4))}: Pro Punkt mehr Konfrontativ sinkt der vorhergesagte Therapieerfolg in der Gruppe <i>niedrig</i> um ${f4(-B[2])} Punkte. Über 20 Punkte sind das 20 × (${f4(B[2])}) = ${f2(20*B[2])}.</p><p>Diese Steigung gilt <b>nur für die Referenzgruppe</b>, nicht für beide.</p><p class="note">Die 20 Punkte sind nur aus didaktischen Gründen gewählt, damit der Unterschied in der Abbildung sichtbar wird. Der Koeffizient selbst gilt pro 1 Punkt.</p>`},
+ {h:'Konfrontativ: Steigung der Referenzgruppe',on:['b2'],p:()=>`<p>${k('Konfrontativ = '+B[2].toFixed(4))}: Pro Punkt mehr Konfrontativ sinkt der vorhergesagte Therapieerfolg in der Gruppe <i>niedrig</i> um ${f4(-B[2])} Punkte. Über 10 Punkte sind das 10 × (${f4(B[2])}) = ${f2(10*B[2])}.</p><p>Diese Steigung gilt <b>nur für die Referenzgruppe</b>, nicht für beide.</p><p class="note">Die 10 Punkte sind nur aus didaktischen Gründen gewählt, damit der Unterschied in der Abbildung sichtbar wird. Der Koeffizient selbst gilt pro 1 Punkt.</p>`},
  {h:'Was wäre ohne Interaktion?',on:['b3'],p:()=>`<p>Gäbe es keinen Interaktionsterm, hätten beide Gruppen <b>dieselbe Steigung</b> (${f4(B[2])}). Die gestrichelte türkise Linie zeigt die Gruppe <i>hoch</i> unter dieser Annahme: parallel zur roten Geraden, nur um ${f2(B[1])} nach unten verschoben.</p><p class="note">Weiter: Was macht der Interaktionsterm mit dieser Linie?</p>`},
  {h:'Interaktion: der Unterschied in der Steigung',on:['b3'],p:()=>`<p>Die echte Gerade der Gruppe <i>hoch</i> klappt aus der Parallele heraus. Genau dieses Aufklappen ist das Regressionsgewicht der Interaktion: ${k('Erfahrunghoch:Konfrontativ = '+B[3].toFixed(4))}. Pro Punkt Konfrontativ steigt die Gerade der Gruppe <i>hoch</i> um ${f4(B[3])} stärker als die der Referenzgruppe.</p><p>${f4(B[3])} ist <b>nicht die Steigung</b> der Gruppe <i>hoch</i>. Es ist der <b>Unterschied</b> zur Steigung der Referenzgruppe.</p>`},
- {h:'Die Steigung der Gruppe hoch muss man ausrechnen',on:['b2','b3'],p:()=>`<p>Die Steigung der Gruppe <i>hoch</i> steht nirgends im Output. Man startet bei der Steigung der Referenzgruppe und klappt um den Interaktionsterm nach oben:</p><p style="font:500 19px 'Fira Mono',monospace">${f4(B[2])} + ${f4(B[3])} = ${f4(SLH)}</p><p>Über 20 Punkte Konfrontativ: 20 × ${f4(SLH)} = ${f2(20*SLH)} (kleines Dreieck rechts).</p><p class="note">Die 20 Punkte sind nur aus didaktischen Gründen gewählt, damit der Unterschied in der Abbildung sichtbar wird. Der Koeffizient selbst gilt pro 1 Punkt.</p>`},
- {h:'Der Gruppenunterschied hängt von Konfrontativ ab',on:['b1','b3'],p:()=>`<p>Die Geraden schneiden sich bei Konfrontativ ≈ ${f1(XC)}. Links davon liegt die Gruppe <i>hoch</i> unten, rechts davon oben. ${k('Erfahrunghoch')} (${f2(B[1])}) beschreibt nur den linken Rand bei 0, nicht „den“ Effekt der Erfahrung.</p>
-  <div class="inl"><label for="xq">Konfrontativ =</label><input type="range" id="xq" min="0" max="90" step="1" value="${st.xq}"></div>
-  <p style="font:500 16px 'Fira Mono',monospace;margin-top:6px">hoch − niedrig = ${f4(B[1])} + ${f4(B[3])} × <span id="xqv">${st.xq}</span> = <span id="xqd">${f2(B[1]+B[3]*st.xq)}</span></p><p class="note hint">Regler bewegen oder in der Abbildung ziehen.</p>`},
- {h:'Wo wird der Intercept geschätzt?',on:['b0'],se:true,p:()=>`<p>Die Bänder zeigen das 95-%-Konfidenzintervall der Vorhersage. Sie sind dort am schmalsten, wo die Daten liegen, um den Mittelwert von Konfrontativ (${MEAN.toFixed(2)}), und öffnen sich nach außen.</p><p>Bei Konfrontativ = 0 ist das rote Band breit: ±${T48.toFixed(2)} × ${SE0.toFixed(4)} = ±${f2(T48*SE0)}. Genau dort wird der Intercept geschätzt, daher sein großer Standardfehler.</p>`},
- {h:'Zentrieren verschiebt den Nullpunkt',on:[],cen:true,p:()=>`<p>Wir ziehen von Konfrontativ den Mittelwert ab: ${k('Konfrontativ_c = Konfrontativ − '+MEAN.toFixed(2))}. Die Daten bleiben, wo sie sind; nur der Nullpunkt wandert in die Mitte der Daten (und mit ihm hier die y-Achse).</p><p><b style="color:var(--acc)">Geändert:</b> Intercept und Erfahrunghoch beschreiben jetzt den durchschnittlichen Fall. Der Gruppenunterschied ist ${f2(B[1]+B[3]*MEAN)} statt ${f2(B[1])}, der SE des Intercepts sinkt von ${SE0.toFixed(2)} auf ${SE0C.toFixed(2)}.<br><b style="color:light-dark(#2d6a35,#8fd49a)">Unverändert:</b> Steigung und Interaktion, samt Standardfehlern.</p>
-  <div class="row"><button class="btn" id="cenT">${st.u>.5?'Zurück: unzentriert':'Zentrieren'}</button></div>`}
+ {h:'Die Steigung der Gruppe hoch muss man ausrechnen',on:['b2','b3'],p:()=>`<p>Die Steigung der Gruppe <i>hoch</i> steht nirgends im Output. Man startet bei der Steigung der Referenzgruppe und klappt um den Interaktionsterm nach oben:</p><p style="font:500 19px 'Fira Mono',monospace">${f4(B[2])} + ${f4(B[3])} = ${f4(SLH)}</p><p>Über 10 Punkte Konfrontativ: 10 × ${f4(SLH)} = ${f2(10*SLH)} (Dreieck rechts).</p><p class="note">Die 10 Punkte sind nur aus didaktischen Gründen gewählt, damit der Unterschied in der Abbildung sichtbar wird. Der Koeffizient selbst gilt pro 1 Punkt.</p>`},
+ {h:'Der Gruppenunterschied hängt von Konfrontativ ab',on:['b1'],p:()=>`<p>Im Output wirkt es zunächst kontraintuitiv: ${k('Erfahrunghoch')} ist negativ (${f2(B[1])}). Therapeut:innen mit hoher Erfahrung hätten demnach weniger Therapieerfolg.</p><p>Das liegt am gewählten Punkt: Der Koeffizient beschreibt den Gruppenunterschied bei Konfrontativ = 0. Verschiebe den Regler, um zu sehen, wie sich die Gruppen in Abhängigkeit von der Konfrontativität unterscheiden. Durch die Interaktion ist der Therapieerfolg bei hoher Erfahrung <b>ab einer Konfrontativität von ${f1(XC)}</b> immer höher als bei niedriger Erfahrung.</p>
+  <div class="inl"><label for="xq">Konfrontativ = <b id="xqv" style="font-family:'Fira Mono',monospace;display:inline-block;min-width:2ch">${st.xq}</b></label><input type="range" id="xq" min="0" max="90" step="1" value="${st.xq}"></div><p class="note hint">Regler bewegen oder in der Abbildung ziehen.</p>`},
+ {h:'Zentrieren verschiebt den Nullpunkt',on:[],cen:true,p:()=>`<p><b>Grand-Mean-Zentrierung:</b> Von jedem Konfrontativ-Wert wird der Mittelwert aller Konfrontativ-Werte (${MEAN.toFixed(2)}) abgezogen: ${k('Konfrontativ_c = Konfrontativ − '+MEAN.toFixed(2))}. Konfrontativ_c = 0 heißt jetzt: durchschnittlich konfrontativ. Die Daten bleiben, wo sie sind; nur der Nullpunkt wandert in die Mitte der Daten (und mit ihm hier die y-Achse).</p><p><b style="color:var(--acc)">Geändert:</b> Intercept und Erfahrunghoch beschreiben jetzt den durchschnittlichen Fall. Der Gruppenunterschied ist ${f2(B[1]+B[3]*MEAN)} statt ${f2(B[1])}, der SE des Intercepts sinkt von ${SE0.toFixed(2)} auf ${SE0C.toFixed(2)}.<br><b style="color:light-dark(#2d6a35,#8fd49a)">Unverändert:</b> Steigung und Interaktion, samt Standardfehlern.</p>`}
 ];
 const LAST=STEPS.length-1;
 
@@ -267,7 +264,7 @@ function plotSVG(W,H,s,id){
     if(s.cmp===3)g+=twoLines(F,B);
     return `<svg>${clip}${axes(F,0)}<g clip-path="url(#${cid})">${g}</g></svg>`;}
   const n=s.step,u=n===LAST?s.u:0,ax=u*MEAN;
-  if(s.bands||n>=9)g+=band(F,0)+band(F,1);
+  if(s.bands)g+=band(F,0)+band(F,1);
   const op=n===0?.85:.38;
   const hb=[B[0],B[1],B[2],B[3]*(n===6?s.a:1)];
   // lines
@@ -283,26 +280,23 @@ function plotSVG(W,H,s,id){
   if(n===3||n===4){g+=dot(F,0,B[0],'var(--lo)')+dot(F,0,B[0]+B[1],'var(--hi)');}
   if(n===3){g+=arrow1(F,2.2,B[0],B[0]+B[1],ACC,'',1)+txt(F,3.4,B[0]+B[1]-14,`Erfahrunghoch = ${f2(B[1])}`,ACC,'start',0);
     g+=txt(F,0,B[0],B[0].toFixed(2),LO,'start',-12).replace(`x="${F.sx(0)}"`,`x="${F.sx(0)+10}"`)+txt(F,0,B[0]+B[1],(B[0]+B[1]).toFixed(2),HI,'start',22).replace(`x="${F.sx(0)}"`,`x="${F.sx(0)+10}"`);}
-  if(n===4){const x0=28,x1=48,y0=lineY(B,0,x0),y1=lineY(B,0,x1);
+  if(n===4){const x0=28,x1=38,y0=lineY(B,0,x0),y1=lineY(B,0,x1);
     g+=`<path d="M${F.sx(x0)},${F.sy(y0)} H${F.sx(x1)} V${F.sy(y1)}" stroke="${ACC}" stroke-width="2.5" fill="none"/>`;
-    g+=txt(F,(x0+x1)/2,y0,'+20',ACC,'middle',-10)+arrow1(F,x1,y0,y1,ACC,`20 × (${f4(B[2])}) = ${f2(20*B[2])}`,1);}
+    g+=txt(F,(x0+x1)/2,y0,'+10',ACC,'middle',-10)+arrow1(F,x1,y0,y1,ACC,`10 × (${f4(B[2])}) = ${f2(10*B[2])}`,1);}
   if(n===5){g+=dot(F,0,B[0]+B[1],'var(--hi)')+txt(F,62,B[0]+B[1]+B[2]*62,'ohne Interaktion: parallel zu Rot',HI,'middle',26);}
-  if(n===6){g+=arc(F,0,B[0]+B[1],B[2],B[2]+B[3]*s.a,Math.min(230,F.pw*.4),ACC,s.a>.3?`+${f4(B[3])}`:'',s.a>.3?'Erfahrunghoch:Konfrontativ':'');g+=dot(F,0,B[0]+B[1],'var(--hi)');
-    if(s.a>.99)g+=txt(F,82,B[0]+B[1]+B[2]*86,'Parallele (Steigung '+f2(B[2])+')',HI,'end',30);}
-  if(n===7){const x0=54,x1=74,y0=lineY(B,1,x0),y1=lineY(B,1,x1);
-    g+=`<g opacity=".55"><path d="M${F.sx(x0)},${F.sy(y0)} H${F.sx(x1)} V${F.sy(y1)}" stroke="var(--hiT)" stroke-width="1.5" fill="none"/>`+`<text x="${F.sx((x0+x1)/2)}" y="${F.sy(y0)+18}" text-anchor="middle" fill="var(--hiT)" font-size="12" font-weight="400">+20</text><text x="${F.sx(x1)+6}" y="${(F.sy(y0)+F.sy(y1))/2+4}" fill="var(--hiT)" font-size="12" font-weight="400">+${f2(20*SLH)}</text></g>`;
+  if(n===6){g+=arc(F,0,B[0]+B[1],B[2],B[2]+B[3]*s.a,Math.min(230,F.pw*.4),ACC,s.a>.3?`+${f4(B[3])}`:'',s.a>.3?'Erfahrunghoch:Konfrontativ':'');g+=dot(F,0,B[0]+B[1],'var(--hi)');}
+  if(n===7){const x0=58,x1=68,y0=lineY(B,1,x0),y1=lineY(B,1,x1);
+    g+=`<path d="M${F.sx(x0)},${F.sy(y0)} H${F.sx(x1)} V${F.sy(y1)}" stroke="${ACC}" stroke-width="2.5" fill="none"/>`;
+    g+=txt(F,(x0+x1)/2,y0,'+10',ACC,'middle',22)+arrow1(F,x1,y0,y1,ACC,'',1)+`<text x="${F.sx(x1)+8}" y="${F.sy(y0)+16}" fill="${ACC}" font-weight="500">10 × ${f4(SLH)} = ${f2(10*SLH)}</text>`;
     g+=arc(F,XC,lineY(B,0,XC),B[2],B[2]+B[3],Math.min(150,F.pw*.27),ACC,`+${f4(B[3])}`,'',{lo:`${f4(B[2])}`,hi:`= ${f4(SLH)}`});}
   if(n===8){const yc=lineY(B,0,XC);g+=`<circle cx="${F.sx(XC)}" cy="${F.sy(yc)}" r="9" fill="none" stroke="${ACC}" stroke-width="2.5"/>`+txt(F,XC,yc,`Schnittpunkt ≈ ${f1(XC)}`,ACC,'middle',-18);
     g+=arrow1(F,1.2,B[0],B[0]+B[1],ACC,'',1);
     const x=s.xq,y0=lineY(B,0,x),y1=lineY(B,1,x);g+=`<line x1="${F.sx(x)}" x2="${F.sx(x)}" y1="${F.m.t}" y2="${F.sy(0)}" stroke="${ACC}" stroke-dasharray="4 5" opacity=".7"/>`;
     if(Math.abs(y1-y0)>1.5)g+=arrow1(F,x,y0,y1,ACC,f2(y1-y0),x>70?-1:1);
     g+=dot(F,x,y0,'var(--lo)',5.5)+dot(F,x,y1,'var(--hi)',5.5)+`<rect x="${F.sx(x)-9}" y="${F.sy(4)}" width="18" height="18" rx="4" fill="${ACC}" style="cursor:ew-resize"/>`;}
-  if(n===9){g+=dot(F,0,B[0],'var(--lo)')+bracket(F,0.8,B[0],T48*SE0,ACC,`±${f2(T48*SE0)}`,2);
-    g+=`<line x1="${F.sx(MEAN)}" x2="${F.sx(MEAN)}" y1="${F.m.t}" y2="${F.sy(0)}" stroke="var(--mute)" stroke-dasharray="4 5"/>`+txt(F,MEAN,96,`Mittelwert ${MEAN.toFixed(1)}`,'var(--mute)','middle',0,400);
-    g+=bracket(F,MEAN,lineY(B,0,MEAN),T48*seFit(0,MEAN),ACC,`±${f2(T48*seFit(0,MEAN))}`,2);}
-  if(n===10){const y0=lineY(B,0,ax),y1=lineY(B,1,ax),hw=T48*seFit(0,ax);
+  if(n===LAST){const y0=lineY(B,0,ax),y1=lineY(B,1,ax);
     g+=arrow1(F,ax+1.6,y0,y1,ACC,`Erfahrunghoch = ${f2(y1-y0)}`,1);
-    g+=bracket(F,ax-1.2,y0,hw,'var(--loT)',`(Intercept) = ${f2(y0)} ± ${f2(hw)}`,-1);
+    g+=`<text x="${F.sx(ax)-12}" y="${F.sy(y0)+5}" text-anchor="end" fill="var(--loT)" font-weight="500">(Intercept) = ${f2(y0)}</text>`;
     g+=dot(F,ax,y0,'var(--lo)')+dot(F,ax,y1,'var(--hi)');}
   return `<svg>${clip}${axes(F,u)}<g clip-path="url(#${cid})">${g}</g></svg>`;}
 
@@ -337,11 +331,11 @@ function fitPre(root){(root||document).querySelectorAll('pre.r,.eq').forEach(p=>
 function render(){
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.mode===st.mode));
   document.getElementById('bandLbl').classList.toggle('hidden',st.mode!=='guide');
-  document.getElementById('bands').checked=st.bands||(st.mode==='guide'&&st.step>=9);
-  document.getElementById('bands').disabled=st.step>=9;
+  document.getElementById('bands').checked=st.bands;
+  
   document.getElementById('eqbox').classList.toggle('hidden',st.mode!=='guide');
   if(st.mode==='guide'){const v=guideLeft(st);left.innerHTML=v.l;document.getElementById('eqbox').innerHTML=v.eq;
-    nav.innerHTML=`<button class="btn" id="prev" ${st.step===0?'disabled':''}>← Zurück</button><div class="dots">${STEPS.map((S,i)=>`<button data-step="${i}" title="${S.h}" aria-label="Schritt ${i}: ${S.h}" class="${i<st.step?'done':''}" aria-current="${i===st.step}"><span></span></button>`).join('')}</div><span class="count">Schritt ${st.step} / ${LAST}</span><button class="btn pri" id="next" ${st.step===LAST?'disabled':''}>Weiter →</button>`;}
+    nav.innerHTML=`<button class="btn" id="prev" ${st.step===0?'disabled':''}>← Zurück</button><div class="dots">${STEPS.map((S,i)=>`<button data-step="${i}" title="${S.h}" aria-label="Schritt ${i}: ${S.h}" class="${i<st.step?'done':''}" aria-current="${i===st.step}"><span></span></button>`).join('')}</div>${st.step===LAST?`<button class="btn" id="cenT">${st.u>.5?'Unzentriert zeigen':'Zentrieren'}</button>`:''}<span class="count">Schritt ${st.step} / ${LAST}</span><button class="btn pri" id="next" ${st.step===LAST?'disabled':''}>Weiter →</button>`;}
   else if(st.mode==='play'){left.innerHTML=playLeft(st);nav.innerHTML=`<span class="note" style="color:var(--mute);font-size:14px">Simulierte Daten, n = 52 (set.seed(123)). Tipp: Interaktion auf 0 setzen, dann sind die Geraden parallel.</span>`;playUpdate();}
   else{left.innerHTML=cmpLeft(st);nav.innerHTML=`<span class="note" style="color:var(--mute);font-size:14px">Dieselben 52 Datenpunkte, drei Modelle.</span>`;}
   fitPre(document.querySelector('.app'));draw();}
@@ -351,23 +345,23 @@ function go(n){n=Math.max(0,Math.min(LAST,n));const prev=st.step;st.step=n;
   if(n!==LAST)st.u=0;
   try{history.replaceState(null,'','#schritt-'+n);}catch(e){}
   if(n===6&&prev===5){st.a=0;render();tween('a',1,1400);}
-  else{st.a=1;if(n===LAST&&prev===LAST-1){st.u=0;render();setTimeout(()=>tween('u',1,1600),350);}else render();}}
+  else{st.a=1;if(n===LAST&&prev===LAST-1){st.u=0;render();setTimeout(()=>tween('u',1,3600),400);}else render();}}
 function setMode(m){st.mode=m;try{history.replaceState(null,'','#'+(m==='guide'?'schritt-'+st.step:m==='play'?'ausprobieren':'vergleich'));}catch(e){}render();}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.mode);});
-nav.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='prev')go(st.step-1);if(b.id==='next')go(st.step+1);if(b.dataset.step)go(+b.dataset.step);});
+nav.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='prev')go(st.step-1);if(b.id==='next')go(st.step+1);if(b.dataset.step)go(+b.dataset.step);if(b.id==='cenT')tween('u',st.u>.5?0:1,3600);});
 document.getElementById('bands').addEventListener('change',e=>{st.bands=e.target.checked;draw();});
 left.addEventListener('input',e=>{const t=e.target;
-  if(t.id==='xq'){st.xq=+t.value;document.getElementById('xqv').textContent=st.xq;document.getElementById('xqd').textContent=f2(B[1]+B[3]*st.xq);draw();}
+  if(t.id==='xq'){st.xq=+t.value;document.getElementById('xqv').textContent=st.xq;draw();}
   const m=t.id.match(/^p(\d)$/);if(m){st.p[+m[1]]=+t.value;playUpdate();draw();}
   if(t.id==='pRes'){st.resid=t.checked;draw();}});
 left.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.id==='cenT')tween('u',st.u>.5?0:1,1400);
+  if(b.id==='cenT')tween('u',st.u>.5?0:1,3600);
   if(b.dataset.cmp){st.cmp=+b.dataset.cmp;render();}
   if(b.id==='pOls'){st.p=B.slice();playUpdate();draw();}
   if(b.id==='pPar'){st.p=[M2.b[0],M2.b[1],M2.b[2],0];playUpdate();draw();}
   if(b.id==='pI0'){st.p[3]=0;playUpdate();draw();}});
 let drag=false;
-const setX=e=>{if(!F)return;const r=svg.getBoundingClientRect();st.xq=Math.round(F.ix(e.clientX-r.left));const i=document.getElementById('xq');if(i){i.value=st.xq;document.getElementById('xqv').textContent=st.xq;document.getElementById('xqd').textContent=f2(B[1]+B[3]*st.xq);}draw();};
+const setX=e=>{if(!F)return;const r=svg.getBoundingClientRect();st.xq=Math.round(F.ix(e.clientX-r.left));const i=document.getElementById('xq');if(i){i.value=st.xq;document.getElementById('xqv').textContent=st.xq;}draw();};
 svg.addEventListener('pointerdown',e=>{if(st.mode==='guide'&&st.step===8){drag=true;svg.setPointerCapture(e.pointerId);setX(e);}});
 svg.addEventListener('pointermove',e=>{if(drag)setX(e);});
 svg.addEventListener('pointerup',()=>drag=false);
@@ -378,8 +372,8 @@ const ro=new ResizeObserver(()=>{fitPre(document.querySelector('.app'));draw();}
 
 /* ---------- print pages (#druck) ---------- */
 function buildPrint(){document.body.classList.add('print');const P=document.getElementById('pages');let html='';
-  const list=[];STEPS.forEach((_,i)=>list.push({mode:'guide',step:i,a:1,u:i===LAST?1:0,xq:60,bands:i>=9}));
-  list.splice(LAST,0,{mode:'guide',step:LAST,a:1,u:0,xq:60,bands:true});
+  const list=[];STEPS.forEach((_,i)=>list.push({mode:'guide',step:i,a:1,u:i===LAST?1:0,xq:60,bands:false}));
+  list.splice(LAST,0,{mode:'guide',step:LAST,a:1,u:0,xq:60,bands:false});
   [1,2,3].forEach(c=>list.push({mode:'cmp',cmp:c}));
   list.forEach((s,i)=>{html+=`<section class="page"><div class="ph"><h1>Regression mit Interaktion</h1><span class="sub">lm(Therapieerfolg ~ Erfahrung * Konfrontativ)</span><span class="n">${s.mode==='guide'?'Schritt '+s.step+' / '+LAST:'Modellvergleich'}</span></div><div class="pb"><div class="pl">${s.mode==='guide'?guideLeft(s).l:cmpLeft(s)}</div><div class="prc"><div class="pr" data-i="${i}"></div>${s.mode==='guide'?`<div class="eq">${guideLeft(s).eq}</div>`:''}</div></div></section>`;});
   P.innerHTML=html;P.querySelectorAll('.inl,.row,.seg,.hint').forEach(e=>e.remove());

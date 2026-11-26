@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regression mit Interaktion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;700&family=Fira+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a lecture tool, calm and exact, readable from the back row
+   IDEA the R console beside a ggplot, annotated with a teacher's pen in the CFH claret
+   PICTURE the scatterplot with both regression lines; each coefficient drawn where it lives
+   COLOUR white ground, ink, ggplot red and turquoise for the groups, claret for annotations
+   TYPE Fira Sans + Fira Mono for the R output
+   LAYOUT laptop: output and explanation left, plot right, step bar below; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16121a);--ink:light-dark(#1d1820,#eeeaf0);--mute:light-dark(#6d6570,#a49ca8);--line:light-dark(#e4dfe5,#332b37);--panel:light-dark(#f6f3f5,#211b25);--acc:light-dark(#7a1f47,#f2a6c6);--accbg:light-dark(#f6e6ee,#3a2030);--lo:#f8766d;--hi:#00bfc4;--loT:light-dark(#c2443a,#ff9a90);--hiT:light-dark(#00808a,#55dadd);--loBg:light-dark(#fde7e5,#3d2422);--hiBg:light-dark(#dcf6f7,#173538)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Fira Sans",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding:12px max(2.5vw,16px) 8px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:clamp(22px,2.4vw,32px);line-height:1.05;letter-spacing:-.02em;color:var(--acc);font-weight:700}
+.sub{font:14px "Fira Mono",monospace;color:var(--mute)}
+.tabs{margin-left:auto;display:flex;flex-wrap:wrap;gap:4px;background:var(--panel);border-radius:10px;padding:4px}
+.tabs button{border:0;background:none;padding:8px 14px;border-radius:7px;cursor:pointer;min-height:40px;font-weight:500}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--acc);box-shadow:0 1px 3px #0002}
+main{display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);gap:20px;padding:14px max(2.5vw,16px)}
+.left{display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto}
+.right{display:flex;flex-direction:column;min-height:0}
+pre.r{flex:none;margin:0;background:var(--panel);border-radius:8px;padding:8px 12px;font:13px/1.25 "Fira Mono",ui-monospace,monospace;overflow-x:auto;white-space:pre}
+pre.r .ln{display:block;min-height:1.25em;border-radius:3px}
+pre.r .co{transition:background .25s}
+pre.r .on{background:var(--accbg)}
+pre.r .on .est{outline:2px solid var(--acc);outline-offset:1px;border-radius:2px;font-weight:500;color:var(--acc)}
+pre.r .se-on .se{outline:2px solid var(--acc);outline-offset:1px;border-radius:2px;color:var(--acc);font-weight:500}
+pre.r .same{background:light-dark(#eef3ee,#1e2a20)}
+pre.r .chg{background:var(--accbg)}
+pre.r .chg .est,pre.r .chg .se{color:var(--acc);font-weight:500}
+.eq{flex:none;margin-top:10px;background:var(--panel);border-radius:8px;padding:8px 12px;font:13.5px/1.55 "Fira Mono",monospace;overflow-x:auto}
+.eq div{white-space:nowrap}
+.eq .g{font-family:"Fira Sans",sans-serif;font-weight:500;display:inline-block;min-width:11em}
+.eq .cont{padding-left:11em}
+.eq .t{border-radius:3px;padding:0 2px;transition:background .25s}
+.eq .t.on{background:var(--accbg);color:var(--acc);outline:1.5px solid var(--acc)}
+.eq .lo{color:var(--loT)}.eq .hi{color:var(--hiT)}
+.cap h2{margin:0 0 4px;font-size:21px;line-height:1.2;letter-spacing:-.01em}
+.cap p{margin:0 0 8px;max-width:62ch}
+.cap .k{font-family:"Fira Mono",monospace;font-size:.92em;background:var(--panel);padding:0 4px;border-radius:3px;white-space:nowrap}
+.cap .note{color:var(--mute);font-size:14px}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;font-size:14px;padding-bottom:6px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.legend label{margin-left:auto;display:flex;align-items:center;gap:6px;cursor:pointer}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
+.fig{position:relative;flex:1;min-height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+svg text{font-family:"Fira Sans",sans-serif;font-size:14px;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px max(2.5vw,16px) 12px;border-top:1px solid var(--line)}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 16px;min-height:44px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--acc)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.btn:disabled{opacity:.35;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.dots{display:flex;flex-wrap:wrap;gap:4px;flex:1}
+.dots button{min-width:44px;height:44px;border:0;background:none;cursor:pointer;display:grid;place-items:center;padding:0}
+.dots button span{width:28px;height:6px;border-radius:3px;background:var(--line)}
+.dots button.done span{background:color-mix(in srgb,var(--acc) 40%,var(--line))}
+.dots button[aria-current=true] span{background:var(--acc)}
+.count{font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+.ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sl{background:var(--panel);border-radius:8px;padding:6px 10px}
+.sl .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:15px}
+.sl .top label{display:flex;flex-direction:column;line-height:1.2}
+.sl .top b{font:500 15px "Fira Mono",monospace;white-space:nowrap}
+.sl small{color:var(--mute);font-size:13px}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.der{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.der div{background:var(--panel);border-radius:8px;padding:6px 10px;font-size:14px}
+.der b{display:block;font:500 18px "Fira Mono",monospace}
+.meter{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin:4px 0}
+.meter span{display:block;height:100%;background:var(--acc);transition:width .15s}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg .btn[aria-pressed=true]{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+.inl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}
+.inl input{flex:1;min-width:160px}
+.hidden{display:none!important}
+@media(max-width:900px){.app{height:auto}main{grid-template-columns:minmax(0,1fr)}.left{overflow:visible}.right{order:-1}.fig{min-height:min(70vw,440px)}}
+@media(max-width:600px){.ctl,.der{grid-template-columns:repeat(2,minmax(0,1fr))}.tabs{margin-left:0}.dots{flex:1 1 100%;order:-1;flex-wrap:nowrap;gap:2px}.dots button{flex:1;min-width:0;height:32px}.dots button span{width:100%}.count{margin-left:auto}}
+/* print / PDF pages */
+body.print{height:auto;background:#fff}
+body.print .app{display:none}
+.pages{display:none}
+body.print .pages{display:block}
+.page{width:1280px;height:720px;padding:26px 34px 20px;display:grid;grid-template-rows:auto minmax(0,1fr);gap:12px;break-after:page;overflow:hidden;color-scheme:light;background:#fff;color:#1d1820}
+.page .ph{display:flex;align-items:baseline;gap:18px;border-bottom:1px solid #e4dfe5;padding-bottom:8px}
+.page .ph h1{font-size:30px}
+.page .ph .n{margin-left:auto;color:#6d6570;font-size:15px}
+.page .pb{display:grid;grid-template-columns:minmax(0,47fr) minmax(0,53fr);gap:22px;min-height:0}
+.page .pl{display:flex;flex-direction:column;gap:10px;min-height:0}
+.page .prc{display:flex;flex-direction:column;min-height:0}.page .pr{position:relative;flex:1}
+.page .pr svg{position:absolute;inset:0;width:100%;height:100%}
+@media print{@page{size:1280px 720px;margin:0}}
+@media(max-height:820px) and (min-width:901px){.cap h2{font-size:19px}.cap p{font-size:15px;line-height:1.45;margin-bottom:6px}main{padding-top:10px;gap:18px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>Regression mit Interaktion</h1>
+      <div class="sub">lm(Therapieerfolg ~ Erfahrung * Konfrontativ)</div>
+    </div>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-guide" data-mode="guide">Schritt für Schritt</button>
+      <button role="tab" id="tab-play" data-mode="play">Selbst ausprobieren</button>
+      <button role="tab" id="tab-cmp" data-mode="cmp">Modelle vergleichen</button>
+    </div>
+  </header>
+  <main>
+    <section class="left" id="left"></section>
+    <section class="right">
+      <div class="legend">
+        <span><i style="background:var(--lo)"></i>Erfahrung niedrig</span>
+        <span><i style="background:var(--hi)"></i>Erfahrung hoch</span>
+        <label id="bandLbl"><input type="checkbox" id="bands"> 95-%-Konfidenzbänder</label>
+      </div>
+      <div class="fig"><svg id="plot" role="img" aria-label="Streudiagramm Therapieerfolg gegen Konfrontativ mit Regressionsgeraden je Erfahrungsgruppe"></svg></div>
+      <div class="eq" id="eqbox"></div>
+    </section>
+  </main>
+  <nav id="nav"></nav>
+</div>
+<div class="pages" id="pages"></div>
+<script>
+{
+const R = {"out_m1": "\nCall:\nlm(formula = Therapieerfolg ~ Konfrontativ, data = df)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-36.565 -12.611   2.894  10.808  28.312 \n\nCoefficients:\n             Estimate Std. Error t value          Pr(>|t|)    \n(Intercept)  60.24622    6.10082   9.875 0.000000000000245 ***\nKonfrontativ  0.07491    0.12301   0.609             0.545    \n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 15.26 on 50 degrees of freedom\nMultiple R-squared:  0.007362,  Adjusted R-squared:  -0.01249 \nF-statistic: 0.3708 on 1 and 50 DF,  p-value: 0.5453", "out_m2": "\nCall:\nlm(formula = Therapieerfolg ~ Erfahrung + Konfrontativ, data = df)\n\nResiduals:\n     Min       1Q   Median       3Q      Max \n-26.0175  -5.7825  -0.4526   4.4386  18.8281 \n\nCoefficients:\n              Estimate Std. Error t value           Pr(>|t|)    \n(Intercept)   44.67633    4.19638  10.646 0.0000000000000242 ***\nErfahrunghoch 23.64821    2.66084   8.887 0.0000000000086793 ***\nKonfrontativ   0.14565    0.07729   1.884             0.0655 .  \n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 9.536 on 49 degrees of freedom\nMultiple R-squared:   0.62,  Adjusted R-squared:  0.6045 \nF-statistic: 39.97 on 2 and 49 DF,  p-value: 0.00000000005077", "out_m3": "\nCall:\nlm(formula = Therapieerfolg ~ Erfahrung * Konfrontativ, data = df)\n\nResiduals:\n     Min       1Q   Median       3Q      Max \n-13.0279  -4.6580  -0.1674   4.3870  19.0061 \n\nCoefficients:\n                           Estimate Std. Error t value             Pr(>|t|)    \n(Intercept)                 73.1303     5.3550  13.657 < 0.0000000000000002 ***\nErfahrunghoch              -15.2556     6.2921  -2.425             0.019140 *  \nKonfrontativ                -0.4427     0.1069  -4.143             0.000138 ***\nErfahrunghoch:Konfrontativ   0.8216     0.1263   6.507          0.000000042 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 7.023 on 48 degrees of freedom\nMultiple R-squared:  0.7981,  Adjusted R-squared:  0.7855 \nF-statistic: 63.24 on 3 and 48 DF,  p-value: < 0.00000000000000022", "out_m3c": "\nCall:\nlm(formula = Therapieerfolg ~ Erfahrung * Konfrontativ_c, data = df)\n\nResiduals:\n     Min       1Q   Median       3Q      Max \n-13.0279  -4.6580  -0.1674   4.3870  19.0061 \n\nCoefficients:\n                             Estimate Std. Error t value             Pr(>|t|)    \n(Intercept)                   52.5350     1.4183  37.041 < 0.0000000000000002 ***\nErfahrunghoch                 22.9626     1.9625  11.701  0.00000000000000116 ***\nKonfrontativ_c                -0.4427     0.1069  -4.143             0.000138 ***\nErfahrunghoch:Konfrontativ_c   0.8216     0.1263   6.507  0.00000004201036456 ***\n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 7.023 on 48 degrees of freedom\nMultiple R-squared:  0.7981,  Adjusted R-squared:  0.7855 \nF-statistic: 63.24 on 3 and 48 DF,  p-value: < 0.00000000000000022", "y": [89.0, 54.0, 62.0, 36.0, 54.0, 77.0, 41.0, 46.0, 54.0, 71.0, 50.0, 75.0, 51.0, 66.0, 73.0, 63.0, 67.0, 95.0, 82.0, 67.0, 57.0, 49.0, 57.0, 46.0, 70.0, 67.0, 49.0, 29.0, 68.0, 82.0, 58.0, 48.0, 48.0, 46.0, 79.0, 65.0, 45.0, 64.0, 65.0, 90.0, 75.0, 78.0, 84.0, 87.0, 71.0, 65.0, 87.0, 70.0, 67.0, 42.0, 60.0, 73.0], "hoch": [1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1], "K": [61.0, 48.0, 23.0, 69.0, 53.0, 39.0, 62.0, 62.0, 61.0, 58.0, 56.0, 44.0, 39.0, 38.0, 32.0, 41.0, 21.0, 86.0, 68.0, 24.0, 37.0, 36.0, 60.0, 43.0, 50.0, 44.0, 44.0, 71.0, 41.0, 74.0, 16.0, 56.0, 47.0, 49.0, 52.0, 35.0, 39.0, 26.0, 25.0, 51.0, 54.0, 46.0, 63.0, 84.0, 36.0, 1.0, 64.0, 32.0, 32.0, 64.0, 40.0, 22.0], "meanK": 46.5192307692308, "qt48": 2.01063475762423};
+const N = R.y.length, Y = R.y, K = R.K, D = R.hoch;
+const MEAN = R.meanK, T48 = R.qt48;
+const X1 = 90, YMAX = 100;
+
+function invert(A){const n=A.length;const M=A.map((r,i)=>[...r,...r.map((_,j)=>i===j?1:0)]);
+  for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(M[r][i])>Math.abs(M[p][i]))p=r;[M[i],M[p]]=[M[p],M[i]];const d=M[i][i];for(let j=0;j<2*n;j++)M[i][j]/=d;
+    for(let r=0;r<n;r++)if(r!==i){const f=M[r][i];for(let j=0;j<2*n;j++)M[r][j]-=f*M[i][j];}}
+  return M.map(r=>r.slice(n));}
+function ols(cols){const p=cols.length;
+  const XtX=cols.map(a=>cols.map(b=>a.reduce((s,v,k)=>s+v*b[k],0)));
+  const Xty=cols.map(c=>c.reduce((s,v,k)=>s+v*Y[k],0));
+  const inv=invert(XtX);const b=inv.map(r=>r.reduce((s,v,j)=>s+v*Xty[j],0));
+  const rss=Y.reduce((s,y,k)=>s+(y-cols.reduce((t,c,i)=>t+b[i]*c[k],0))**2,0);
+  const s2=rss/(N-p);return{b,V:inv.map(r=>r.map(v=>v*s2)),rss};}
+const one=K.map(()=>1),DK=K.map((k,i)=>k*D[i]);
+const M3=ols([one,D,K,DK]),M2=ols([one,D,K]),M1=ols([one,K]);
+const B=M3.b, YBAR=Y.reduce((a,b)=>a+b,0)/N, TSS=Y.reduce((s,y)=>s+(y-YBAR)**2,0);
+const XC=-B[1]/B[3];
+const rng=g=>{const ks=K.filter((_,i)=>D[i]===g);return[Math.min(...ks),Math.max(...ks)];};
+const RNG=[rng(0),rng(1)];
+const f4=v=>(v<0?'−':'')+Math.abs(v).toFixed(4), f2=v=>(v<0?'−':'')+Math.abs(v).toFixed(2), f1=v=>(v<0?'−':'')+Math.abs(v).toFixed(1);
+const sgn=v=>v<0?' − ':' + ';
+const r4=v=>Math.round(v*1e4)/1e4;
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lineY=(b,g,x)=>b[0]+(g?b[1]:0)+(b[2]+(g?b[3]:0))*x;
+const seFit=(g,x)=>{const a=[1,g,x,g*x];let v=0;for(let i=0;i<4;i++)for(let j=0;j<4;j++)v+=a[i]*a[j]*M3.V[i][j];return Math.sqrt(v);};
+const SLH=r4(B[2])+r4(B[3]);
+const SE0=Math.sqrt(M3.V[0][0]), SE0C=seFit(0,MEAN);
+
+const st={mode:'guide',step:0,a:1,u:0,xq:60,bands:false,p:B.slice(),resid:false,cmp:3};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- R output ---------- */
+function rout(txt,on,cls){return txt.replace(/^\s*\n/,'').split('\n').map(line=>{
+  let k=null;if(/^\(Intercept\)/.test(line))k='b0';else if(/^Erfahrunghoch:/.test(line))k='b3';else if(/^Erfahrunghoch\s/.test(line))k='b1';else if(/^Konfrontativ/.test(line))k='b2';
+  const m=k&&line.match(/^(\S+)(\s+)(-?[\d.]+)(\s+)([\d.]+)(.*)$/);
+  if(!m)return `<span class="ln">${esc(line)}</span>`;
+  const c=[(on||[]).includes(k)?'on':'',(cls&&cls[k])||''].join(' ');
+  return `<span class="ln co ${c}" data-k="${k}">${esc(m[1])}${m[2]}<span class="est">${m[3]}</span>${m[4]}<span class="se">${m[5]}</span>${esc(m[6])}</span>`;}).join('');}
+
+/* ---------- equations ---------- */
+function eqHTML(on,cen){
+  const b0=cen?B[0]+B[2]*MEAN:B[0], b1=cen?B[1]+B[3]*MEAN:B[1], kx=cen?'Konfrontativ<sub>c</sub>':'Konfrontativ', E='Erfahrung';
+  const t=(k,s)=>`<span class="t ${on.includes(k)?'on':''}">${s}</span>`, ab=v=>f4(Math.abs(v)).replace('−','');
+  return `<div><span class="g">Modell</span>ŷ = ${t('b0',f4(b0))}${sgn(b1)}${t('b1',ab(b1))}·${E}${sgn(B[2])}${t('b2',ab(B[2]))}·${kx}</div><div class="cont">${sgn(B[3]).trim()} ${t('b3',f4(B[3]))}·${E}·${kx}</div>
+  <div><span class="g lo">niedrig (${E} = 0)</span>ŷ = ${t('b0',f4(b0))}${sgn(B[2])}${t('b2',ab(B[2]))}·${kx}</div>
+  <div><span class="g hi">hoch (${E} = 1)</span>ŷ = (${t('b0',f4(b0))}${sgn(b1)}${t('b1',ab(b1))}) + (${t('b2',f4(B[2]))} + ${t('b3',f4(B[3]))})·${kx}</div><div class="cont">= ${f4(r4(b0)+r4(b1))} + ${f4(r4(B[2])+r4(B[3]))}·${kx}</div>
+  <div class="note" style="font:13px 'Fira Sans',sans-serif;color:var(--mute);margin-top:2px">Erfahrung kodiert als niedrig = 0, hoch = 1 (im Output: Erfahrunghoch)${cen?' · Konfrontativ<sub>c</sub> = Konfrontativ − '+MEAN.toFixed(2):''}</div>`;}
+
+/* ---------- guided steps ---------- */
+const k=s=>`<span class="k">${s}</span>`;
+const STEPS=[
+ {h:'Zwei Gruppen, zwei Geraden',on:[],p:()=>`<p>Therapieerfolg hängt hier von zwei Prädiktoren ab: der <b>Erfahrung</b> der Therapeut:innen (diskret: niedrig / hoch) und dem Anteil <b>konfrontativer</b> Techniken (stetig). Durch den Interaktionsterm bekommt jede Gruppe ihre eigene Gerade.</p><p>Die vier Koeffizienten im Output beschreiben diese zwei Geraden vollständig. Schritt für Schritt sehen wir, welcher Koeffizient welche Stelle der Abbildung ist.</p>`},
+ {h:'Die Achsenabschnitte gelten bei Konfrontativ = 0',on:[],p:()=>`<p>Die beiden Achsenabschnitte im Output, ${k('(Intercept)')} und ${k('Erfahrunghoch')}, beziehen sich auf die Stelle, an der der stetige Prädiktor 0 ist: Konfrontativ = 0. In der Gruppe <i>niedrig</i> liegen dort keine Daten. Wir verlängern die Geraden deshalb gestrichelt bis x = 0.</p><p>Immer prüfen: Ist der Nullpunkt des stetigen Prädiktors sinnvoll interpretierbar? Wenn nicht, zentrieren (siehe Schritt 10).</p><p class="note">Achsenabschnitt heißt allgemein: vorhergesagter Wert bei x = 0. Dass das hier genau die y-Achse ist, liegt nur daran, dass die x-Achse dieser Abbildung bei 0 beginnt.</p>`},
+ {h:'(Intercept): Achsenabschnitt der Referenzgruppe',on:['b0'],p:()=>`<p>${k('(Intercept) = '+B[0].toFixed(4))} ist der vorhergesagte Therapieerfolg für die <b>Referenzgruppe</b> (Erfahrung = niedrig) bei Konfrontativ = 0.</p><p>Das ist der Punkt, an dem die rote Gerade bei x = 0 liegt (hier: wo sie die y-Achse schneidet).</p>`},
+ {h:'Erfahrunghoch: Abstand der Achsenabschnitte',on:['b1'],p:()=>`<p>${k('Erfahrunghoch = '+B[1].toFixed(4))} ist kein Punkt, sondern der <b>Abstand zwischen den beiden Achsenabschnitten</b>:</p><p style="font:500 18px 'Fira Mono',monospace">${f4(B[0])} + (${f4(B[1])}) = ${f4(r4(B[0])+r4(B[1]))}</p><p>${f4(r4(B[0])+r4(B[1]))} ist also der Achsenabschnitt der Gruppe, die mit 1 kodiert ist (Erfahrung = hoch): der Startpunkt ihrer Geraden bei Konfrontativ = 0.</p><p>Achtung: ${f4(B[1])} ist der Gruppenunterschied <b>nur bei Konfrontativ = 0</b>.</p>`},
+ {h:'Konfrontativ: Steigung der Referenzgruppe',on:['b2'],p:()=>`<p>${k('Konfrontativ = '+B[2].toFixed(4))}: Pro Punkt mehr Konfrontativ sinkt der vorhergesagte Therapieerfolg in der Gruppe <i>niedrig</i> um ${f4(-B[2])} Punkte. Über 20 Punkte sind das 20 × (${f4(B[2])}) = ${f2(20*B[2])}.</p><p>Diese Steigung gilt <b>nur für die Referenzgruppe</b>, nicht für beide.</p><p class="note">Die 20 Punkte sind nur aus didaktischen Gründen gewählt, damit der Unterschied in der Abbildung sichtbar wird. Der Koeffizient selbst gilt pro 1 Punkt.</p>`},
+ {h:'Was wäre ohne Interaktion?',on:['b3'],p:()=>`<p>Gäbe es keinen Interaktionsterm, hätten beide Gruppen <b>dieselbe Steigung</b> (${f4(B[2])}). Die gestrichelte türkise Linie zeigt die Gruppe <i>hoch</i> unter dieser Annahme: parallel zur roten Geraden, nur um ${f2(B[1])} nach unten verschoben.</p><p class="note">Weiter: Was macht der Interaktionsterm mit dieser Linie?</p>`},
+ {h:'Interaktion: der Unterschied in der Steigung',on:['b3'],p:()=>`<p>Die echte Gerade der Gruppe <i>hoch</i> klappt aus der Parallele heraus. Genau dieses Aufklappen ist das Regressionsgewicht der Interaktion: ${k('Erfahrunghoch:Konfrontativ = '+B[3].toFixed(4))}. Pro Punkt Konfrontativ steigt die Gerade der Gruppe <i>hoch</i> um ${f4(B[3])} stärker als die der Referenzgruppe.</p><p>${f4(B[3])} ist <b>nicht die Steigung</b> der Gruppe <i>hoch</i>. Es ist der <b>Unterschied</b> zur Steigung der Referenzgruppe.</p>`},
+ {h:'Die Steigung der Gruppe hoch muss man ausrechnen',on:['b2','b3'],p:()=>`<p>Die Steigung der Gruppe <i>hoch</i> steht nirgends im Output. Man startet bei der Steigung der Referenzgruppe und klappt um den Interaktionsterm nach oben:</p><p style="font:500 19px 'Fira Mono',monospace">${f4(B[2])} + ${f4(B[3])} = ${f4(SLH)}</p><p>Über 20 Punkte Konfrontativ: 20 × ${f4(SLH)} = ${f2(20*SLH)} (kleines Dreieck rechts).</p><p class="note">Die 20 Punkte sind nur aus didaktischen Gründen gewählt, damit der Unterschied in der Abbildung sichtbar wird. Der Koeffizient selbst gilt pro 1 Punkt.</p>`},
+ {h:'Der Gruppenunterschied hängt von Konfrontativ ab',on:['b1','b3'],p:()=>`<p>Die Geraden schneiden sich bei Konfrontativ ≈ ${f1(XC)}. Links davon liegt die Gruppe <i>hoch</i> unten, rechts davon oben. ${k('Erfahrunghoch')} (${f2(B[1])}) beschreibt nur den linken Rand bei 0, nicht „den“ Effekt der Erfahrung.</p>
+  <div class="inl"><label for="xq">Konfrontativ =</label><input type="range" id="xq" min="0" max="90" step="1" value="${st.xq}"></div>
+  <p style="font:500 16px 'Fira Mono',monospace;margin-top:6px">hoch − niedrig = ${f4(B[1])} + ${f4(B[3])} × <span id="xqv">${st.xq}</span> = <span id="xqd">${f2(B[1]+B[3]*st.xq)}</span></p><p class="note hint">Regler bewegen oder in der Abbildung ziehen.</p>`},
+ {h:'Wo wird der Intercept geschätzt?',on:['b0'],se:true,p:()=>`<p>Die Bänder zeigen das 95-%-Konfidenzintervall der Vorhersage. Sie sind dort am schmalsten, wo die Daten liegen, um den Mittelwert von Konfrontativ (${MEAN.toFixed(2)}), und öffnen sich nach außen.</p><p>Bei Konfrontativ = 0 ist das rote Band breit: ±${T48.toFixed(2)} × ${SE0.toFixed(4)} = ±${f2(T48*SE0)}. Genau dort wird der Intercept geschätzt, daher sein großer Standardfehler.</p>`},
+ {h:'Zentrieren verschiebt den Nullpunkt',on:[],cen:true,p:()=>`<p>Wir ziehen von Konfrontativ den Mittelwert ab: ${k('Konfrontativ_c = Konfrontativ − '+MEAN.toFixed(2))}. Die Daten bleiben, wo sie sind; nur der Nullpunkt wandert in die Mitte der Daten (und mit ihm hier die y-Achse).</p><p><b style="color:var(--acc)">Geändert:</b> Intercept und Erfahrunghoch beschreiben jetzt den durchschnittlichen Fall. Der Gruppenunterschied ist ${f2(B[1]+B[3]*MEAN)} statt ${f2(B[1])}, der SE des Intercepts sinkt von ${SE0.toFixed(2)} auf ${SE0C.toFixed(2)}.<br><b style="color:light-dark(#2d6a35,#8fd49a)">Unverändert:</b> Steigung und Interaktion, samt Standardfehlern.</p>
+  <div class="row"><button class="btn" id="cenT">${st.u>.5?'Zurück: unzentriert':'Zentrieren'}</button></div>`}
+];
+const LAST=STEPS.length-1;
+
+/* ---------- plot ---------- */
+function frame(W,H){const m={l:50,r:16,t:12,b:44};const pw=W-m.l-m.r,ph=H-m.t-m.b;
+  return{W,H,m,pw,ph,sx:x=>m.l+x/X1*pw,sy:y=>m.t+(1-y/YMAX)*ph,ix:px=>Math.max(0,Math.min(X1,(px-m.l)/pw*X1))};}
+function arrowV(F,x,y1,y2,col,lab,side){const X=F.sx(x),A=F.sy(y1),Bp=F.sy(y2);const d=Bp>A?1:-1,h=8;
+  let s=`<line x1="${X}" y1="${A}" x2="${X}" y2="${Bp-d*h}" stroke="${col}" stroke-width="2.5"/>
+  <path d="M${X-5},${Bp-d*h} L${X+5},${Bp-d*h} L${X},${Bp}Z" fill="${col}"/>`;
+  if(Math.abs(Bp-A)>20)s+=`<path d="M${X-5},${A+d*h} L${X+5},${A+d*h} L${X},${A}Z" fill="${col}"/>`.replace(`${A+d*h}`,`${A+d*h}`);
+  if(lab)s+=`<text x="${X+(side<0?-10:10)}" y="${(A+Bp)/2+5}" fill="${col}" text-anchor="${side<0?'end':'start'}" font-weight="500">${lab}</text>`;
+  return s;}
+function arrow1(F,x,y1,y2,col,lab,side){const X=F.sx(x),A=F.sy(y1),Bp=F.sy(y2);const d=Bp>A?1:-1,h=Math.min(8,Math.abs(Bp-A));
+  return `<line x1="${X}" y1="${A}" x2="${X}" y2="${Bp-d*h}" stroke="${col}" stroke-width="2.5"/><path d="M${X-5},${Bp-d*h} L${X+5},${Bp-d*h} L${X},${Bp}Z" fill="${col}"/>`+
+    (lab?`<text x="${X+(side<0?-8:8)}" y="${(A+Bp)/2+5}" fill="${col}" text-anchor="${side<0?'end':'start'}" font-weight="500">${lab}</text>`:'');}
+function arc(F,x,y,s1,s2,r,col,lab,sub,ends){const cx=F.sx(x),cy=F.sy(y),k=(F.ph/YMAX)/(F.pw/X1);
+  const th=s=>Math.atan(-s*k),t1=th(s1),t2=th(s2),P=t=>[cx+r*Math.cos(t),cy+r*Math.sin(t)];const[a1,b1]=P(t1),[a2,b2]=P(t2);let o='';
+  if(Math.abs(t1-t2)>.04){const h=10,tx=Math.sin(t2),ty=-Math.cos(t2);
+    o+=`<path d="M${a1},${b1} A${r},${r} 0 0 0 ${a2+tx*h*.8},${b2+ty*h*.8}" stroke="${col}" stroke-width="2.5" fill="none"/>`;
+    o+=`<path d="M${a2},${b2} L${a2+tx*h-ty*5},${b2+ty*h+tx*5} L${a2+tx*h+ty*5},${b2+ty*h-tx*5}Z" fill="${col}"/>`;}
+  const tm=(t1+t2)/2,[mx,my]=P(tm);
+  if(lab)o+=`<text x="${mx+10}" y="${my+6}" fill="${col}" font-weight="700" font-size="17">${lab}</text>`;
+  if(sub)o+=`<text x="${mx+10}" y="${my+24}" fill="${col}" font-weight="400" font-size="13">${sub}</text>`;
+  if(ends){const[l1,m1]=[cx+(r+14)*Math.cos(t1),cy+(r+14)*Math.sin(t1)],[l2,m2]=[cx+(r+14)*Math.cos(t2),cy+(r+14)*Math.sin(t2)];
+    o+=`<text x="${l1}" y="${m1+16}" fill="var(--loT)" font-weight="700" font-size="16">${ends.lo}</text><text x="${l2}" y="${m2-6}" fill="var(--hiT)" font-weight="700" font-size="16">${ends.hi}</text>`;}
+  return o;}
+const dot=(F,x,y,col,r)=>`<circle cx="${F.sx(x)}" cy="${F.sy(y)}" r="${r||6.5}" fill="${col}" stroke="var(--bg)" stroke-width="2"/>`;
+const txt=(F,x,y,s,col,anchor,dy,w)=>`<text x="${F.sx(x)}" y="${F.sy(y)+(dy||0)}" fill="${col||'var(--ink)'}" text-anchor="${anchor||'start'}" font-weight="${w||500}">${s}</text>`;
+function seg(F,b,g,x0,x1,o){return `<line x1="${F.sx(x0)}" y1="${F.sy(lineY(b,g,x0))}" x2="${F.sx(x1)}" y2="${F.sy(lineY(b,g,x1))}" stroke="${g?'var(--hi)':'var(--lo)'}" stroke-width="${o.w||3}" ${o.dash?'stroke-dasharray="7 6"':''} opacity="${o.op??1}" stroke-linecap="round"/>`;}
+function band(F,g){let up=[],lo=[];for(let x=0;x<=X1;x+=1){const y=lineY(B,g,x),h=T48*seFit(g,x);up.push(`${F.sx(x)},${F.sy(y+h)}`);lo.push(`${F.sx(x)},${F.sy(y-h)}`);}
+  return `<polygon points="${up.join(' ')} ${lo.reverse().join(' ')}" fill="${g?'var(--hi)':'var(--lo)'}" opacity=".16"/>`;}
+function bracket(F,x,y,h,col,lab,side){const X=F.sx(x),a=F.sy(y+h),b=F.sy(y-h),w=6;
+  return `<path d="M${X-w},${a} H${X+w} M${X},${a} V${b} M${X-w},${b} H${X+w}" stroke="${col}" stroke-width="2.5" fill="none"/>`+(lab?`<text x="${X+(side<0?-12:12)}" y="${side===2?a-8:F.sy(y)+5}" text-anchor="${side<0?'end':'start'}" fill="${col}" font-weight="500">${lab}</text>`:'');}
+
+function axes(F,u){const{W,H,m}=F;let s='';const ax=u*MEAN;
+  for(let y=0;y<=100;y+=25)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${F.sy(y)}" y2="${F.sy(y)}" stroke="var(--line)"/><text x="${m.l-8}" y="${F.sy(y)+5}" text-anchor="end" fill="var(--mute)" font-weight="400">${y}</text>`;
+  const t0=F.pw<380?[0,30,60,90]:[0,10,20,30,40,50,60,70,80,90];
+  t0.forEach(x=>s+=`<text x="${F.sx(x)}" y="${H-m.b+20}" text-anchor="middle" fill="var(--mute)" opacity="${1-u}" font-weight="400">${x}</text>`);
+  if(u>0){const tc=F.pw<380?[-40,0,40]:[-40,-30,-20,-10,0,10,20,30,40];tc.forEach(c=>{const x=MEAN+c;if(x>=0&&x<=X1)s+=`<text x="${F.sx(x)}" y="${H-m.b+20}" text-anchor="middle" fill="var(--acc)" opacity="${u}" font-weight="${c?400:700}">${c>0?'+'+c:c<0?'−'+(-c):0}</text>`;});}
+  s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${F.sy(0)}" y2="${F.sy(0)}" stroke="var(--ink)" stroke-width="1.5"/>`;
+  s+=`<line x1="${F.sx(ax)}" x2="${F.sx(ax)}" y1="${m.t}" y2="${F.sy(0)}" stroke="${u>0?'var(--acc)':'var(--ink)'}" stroke-width="${u>0?2.5:1.5}"/>`;
+  for(let y=0;y<=100;y+=25)s+=`<line x1="${F.sx(ax)-5}" x2="${F.sx(ax)}" y1="${F.sy(y)}" y2="${F.sy(y)}" stroke="${u>0?'var(--acc)':'var(--ink)'}" stroke-width="1.5"/>`;
+  s+=`<text x="${(m.l+W-m.r)/2}" y="${H-6}" text-anchor="middle" fill="var(--ink)">${u>.5?'Konfrontativ_c (zentriert)':'Konfrontativ'}</text>`;
+  s+=`<text transform="translate(14 ${(m.t+F.sy(0))/2}) rotate(-90)" text-anchor="middle" fill="var(--ink)">Therapieerfolg</text>`;
+  return s;}
+function pts(F,op,b,resid){let s='';if(resid)for(let i=0;i<N;i++)s+=`<line x1="${F.sx(K[i])}" x2="${F.sx(K[i])}" y1="${F.sy(Y[i])}" y2="${F.sy(lineY(b,D[i],K[i]))}" stroke="${D[i]?'var(--hiT)':'var(--loT)'}" stroke-width="1.5" opacity=".7"/>`;
+  for(let i=0;i<N;i++)s+=`<circle cx="${F.sx(K[i])}" cy="${F.sy(Y[i])}" r="5" fill="${D[i]?'var(--hi)':'var(--lo)'}" opacity="${op}"/>`;return s;}
+function twoLines(F,b,o){o=o||{};let s='';[0,1].forEach(g=>{const[a,c]=RNG[g];if(o.ext)s+=seg(F,b,g,0,a,{dash:1,op:o.op?.[g]??1,w:2.5});s+=seg(F,b,g,o.full?0:a,o.full?X1:c,{op:o.op?.[g]??1});});return s;}
+
+function plotSVG(W,H,s,id){
+  const F=frame(W,H);const cid='c'+id;let g='';
+  const clip=`<clipPath id="${cid}"><rect x="${F.m.l}" y="${F.m.t}" width="${F.pw}" height="${F.ph}"/></clipPath>`;
+  const ACC='var(--acc)',LO='var(--loT)',HI='var(--hiT)';
+  if(s.mode==='play'){const b=s.p;
+    g+=pts(F,.85,b,s.resid);[0,1].forEach(gr=>{g+=seg(F,b,gr,0,X1,{w:3,op:1});});
+    g+=dot(F,0,b[0],'var(--lo)')+dot(F,0,b[0]+b[1],'var(--hi)');
+    return `<svg>${clip}${axes(F,0)}<g clip-path="url(#${cid})">${g}</g></svg>`;}
+  if(s.mode==='cmp'){g+=pts(F,.85,B,false);const[a,c]=[Math.min(...K),Math.max(...K)];
+    if(s.cmp===1)g+=`<line x1="${F.sx(a)}" y1="${F.sy(M1.b[0]+M1.b[1]*a)}" x2="${F.sx(c)}" y2="${F.sy(M1.b[0]+M1.b[1]*c)}" stroke="var(--ink)" stroke-width="3"/>`;
+    if(s.cmp===2)g+=twoLines(F,[M2.b[0],M2.b[1],M2.b[2],0]);
+    if(s.cmp===3)g+=twoLines(F,B);
+    return `<svg>${clip}${axes(F,0)}<g clip-path="url(#${cid})">${g}</g></svg>`;}
+  const n=s.step,u=n===LAST?s.u:0,ax=u*MEAN;
+  if(s.bands||n>=9)g+=band(F,0)+band(F,1);
+  const op=n===0?.85:.38;
+  const hb=[B[0],B[1],B[2],B[3]*(n===6?s.a:1)];
+  // lines
+  if(n<5||n>7)g+=twoLines(F,B,{ext:n>=1});
+  if(n>=5&&n<=7){const ghostOp=n===7?.35:.9;
+    g+=seg(F,B,0,0,RNG[0][0],{dash:1,w:2.5,op:n>=6?.45:1})+seg(F,B,0,RNG[0][0],RNG[0][1],{op:n>=6?.45:1});
+    g+=`<line x1="${F.sx(0)}" y1="${F.sy(B[0]+B[1])}" x2="${F.sx(X1)}" y2="${F.sy(B[0]+B[1]+B[2]*X1)}" stroke="var(--hiT)" stroke-width="2.5" stroke-dasharray="3 6" stroke-linecap="round" opacity="${ghostOp}"/>`;
+    if(n===6){let wp=`${F.sx(0)},${F.sy(B[0]+B[1])} ${F.sx(X1)},${F.sy(B[0]+B[1]+B[2]*X1)} ${F.sx(X1)},${F.sy(lineY(hb,1,X1))}`;g+=`<polygon points="${wp}" fill="var(--acc)" opacity=".09"/>`;}
+    g+=seg(F,hb,1,0,RNG[1][1],{op:n===5?.22:1,w:n===7?4:3});}
+  g+=pts(F,op,B,false);
+  // annotations
+  if(n===2)g+=dot(F,0,B[0],'var(--lo)')+txt(F,0,B[0],`(Intercept) = ${B[0].toFixed(2)}`,LO,'start',-14).replace(`x="${F.sx(0)}"`,`x="${F.sx(0)+12}"`);
+  if(n===3||n===4){g+=dot(F,0,B[0],'var(--lo)')+dot(F,0,B[0]+B[1],'var(--hi)');}
+  if(n===3){g+=arrow1(F,2.2,B[0],B[0]+B[1],ACC,'',1)+txt(F,3.4,B[0]+B[1]-14,`Erfahrunghoch = ${f2(B[1])}`,ACC,'start',0);
+    g+=txt(F,0,B[0],B[0].toFixed(2),LO,'start',-12).replace(`x="${F.sx(0)}"`,`x="${F.sx(0)+10}"`)+txt(F,0,B[0]+B[1],(B[0]+B[1]).toFixed(2),HI,'start',22).replace(`x="${F.sx(0)}"`,`x="${F.sx(0)+10}"`);}
+  if(n===4){const x0=28,x1=48,y0=lineY(B,0,x0),y1=lineY(B,0,x1);
+    g+=`<path d="M${F.sx(x0)},${F.sy(y0)} H${F.sx(x1)} V${F.sy(y1)}" stroke="${ACC}" stroke-width="2.5" fill="none"/>`;
+    g+=txt(F,(x0+x1)/2,y0,'+20',ACC,'middle',-10)+arrow1(F,x1,y0,y1,ACC,`20 × (${f4(B[2])}) = ${f2(20*B[2])}`,1);}
+  if(n===5){g+=dot(F,0,B[0]+B[1],'var(--hi)')+txt(F,62,B[0]+B[1]+B[2]*62,'ohne Interaktion: parallel zu Rot',HI,'middle',26);}
+  if(n===6){g+=arc(F,0,B[0]+B[1],B[2],B[2]+B[3]*s.a,Math.min(230,F.pw*.4),ACC,s.a>.3?`+${f4(B[3])}`:'',s.a>.3?'Erfahrunghoch:Konfrontativ':'');g+=dot(F,0,B[0]+B[1],'var(--hi)');
+    if(s.a>.99)g+=txt(F,82,B[0]+B[1]+B[2]*86,'Parallele (Steigung '+f2(B[2])+')',HI,'end',30);}
+  if(n===7){const x0=54,x1=74,y0=lineY(B,1,x0),y1=lineY(B,1,x1);
+    g+=`<g opacity=".55"><path d="M${F.sx(x0)},${F.sy(y0)} H${F.sx(x1)} V${F.sy(y1)}" stroke="var(--hiT)" stroke-width="1.5" fill="none"/>`+`<text x="${F.sx((x0+x1)/2)}" y="${F.sy(y0)+18}" text-anchor="middle" fill="var(--hiT)" font-size="12" font-weight="400">+20</text><text x="${F.sx(x1)+6}" y="${(F.sy(y0)+F.sy(y1))/2+4}" fill="var(--hiT)" font-size="12" font-weight="400">+${f2(20*SLH)}</text></g>`;
+    g+=arc(F,XC,lineY(B,0,XC),B[2],B[2]+B[3],Math.min(150,F.pw*.27),ACC,`+${f4(B[3])}`,'',{lo:`${f4(B[2])}`,hi:`= ${f4(SLH)}`});}
+  if(n===8){const yc=lineY(B,0,XC);g+=`<circle cx="${F.sx(XC)}" cy="${F.sy(yc)}" r="9" fill="none" stroke="${ACC}" stroke-width="2.5"/>`+txt(F,XC,yc,`Schnittpunkt ≈ ${f1(XC)}`,ACC,'middle',-18);
+    g+=arrow1(F,1.2,B[0],B[0]+B[1],ACC,'',1);
+    const x=s.xq,y0=lineY(B,0,x),y1=lineY(B,1,x);g+=`<line x1="${F.sx(x)}" x2="${F.sx(x)}" y1="${F.m.t}" y2="${F.sy(0)}" stroke="${ACC}" stroke-dasharray="4 5" opacity=".7"/>`;
+    if(Math.abs(y1-y0)>1.5)g+=arrow1(F,x,y0,y1,ACC,f2(y1-y0),x>70?-1:1);
+    g+=dot(F,x,y0,'var(--lo)',5.5)+dot(F,x,y1,'var(--hi)',5.5)+`<rect x="${F.sx(x)-9}" y="${F.sy(4)}" width="18" height="18" rx="4" fill="${ACC}" style="cursor:ew-resize"/>`;}
+  if(n===9){g+=dot(F,0,B[0],'var(--lo)')+bracket(F,0.8,B[0],T48*SE0,ACC,`±${f2(T48*SE0)}`,2);
+    g+=`<line x1="${F.sx(MEAN)}" x2="${F.sx(MEAN)}" y1="${F.m.t}" y2="${F.sy(0)}" stroke="var(--mute)" stroke-dasharray="4 5"/>`+txt(F,MEAN,96,`Mittelwert ${MEAN.toFixed(1)}`,'var(--mute)','middle',0,400);
+    g+=bracket(F,MEAN,lineY(B,0,MEAN),T48*seFit(0,MEAN),ACC,`±${f2(T48*seFit(0,MEAN))}`,2);}
+  if(n===10){const y0=lineY(B,0,ax),y1=lineY(B,1,ax),hw=T48*seFit(0,ax);
+    g+=arrow1(F,ax+1.6,y0,y1,ACC,`Erfahrunghoch = ${f2(y1-y0)}`,1);
+    g+=bracket(F,ax-1.2,y0,hw,'var(--loT)',`(Intercept) = ${f2(y0)} ± ${f2(hw)}`,-1);
+    g+=dot(F,ax,y0,'var(--lo)')+dot(F,ax,y1,'var(--hi)');}
+  return `<svg>${clip}${axes(F,u)}<g clip-path="url(#${cid})">${g}</g></svg>`;}
+
+/* ---------- views ---------- */
+function guideLeft(s){const S=STEPS[s.step];const cen=s.step===LAST&&s.u>.5;
+  let cls=null,on=S.on;if(s.step===LAST&&cen)cls={b0:'chg',b1:'chg',b2:'same',b3:'same'};
+  let out=rout(cen?R.out_m3c:R.out_m3,on,cls);
+  if(S.se)out=out.replace('class="ln co on " data-k="b0"','class="ln co on se-on" data-k="b0"');
+  return {l:`<pre class="r">${out}</pre><div class="cap"><h2>${S.h}</h2>${S.p()}</div>`,eq:eqHTML(cen?['b0','b1']:on,cen)};}
+const CMP={1:{h:'Modell 1: nur Konfrontativ',p:`<p>Steigung ${f2(M1.b[1])}, nicht signifikant (p = .545), R² ≈ .01. Wer nur diesen Output sieht, schließt: Konfrontative Techniken sind egal.</p><p class="note">Die Farben zeigen, was dieses Modell nicht weiß.</p>`},
+ 2:{h:'Modell 2: Erfahrung + Konfrontativ',p:`<p>Zwei Geraden, aber <b>erzwungen parallel</b>. Die gemeinsame Steigung (${f2(M2.b[2])}) ist ein Kompromiss aus zwei gegenläufigen Gruppen und beschreibt keine von beiden. R² = .62.</p>`},
+ 3:{h:'Modell 3: Erfahrung × Konfrontativ',p:`<p>Jede Gruppe bekommt ihre eigene Steigung (${f2(B[2])} und ${f2(SLH)}). R² steigt von .62 auf .80. Der Effekt von Konfrontativ hängt von der Erfahrung ab und hebt sich über beide Gruppen fast auf. Genau deshalb sah er in Modell 1 nach nichts aus.</p>`}};
+function cmpLeft(s){const c=CMP[s.cmp];return `<div class="seg">${[1,2,3].map(i=>`<button class="btn" data-cmp="${i}" aria-pressed="${s.cmp===i}">Modell ${i}</button>`).join('')}</div><pre class="r">${rout(R['out_m'+s.cmp],[])}</pre><div class="cap"><h2>${c.h}</h2>${c.p}</div>`;}
+const SL=[['b0','(Intercept)','Achsenabschnitt niedrig',20,100,.1],['b1','Erfahrunghoch','Abstand der Achsenabschnitte',-50,50,.1],['b2','Konfrontativ','Steigung niedrig',-1.5,1.5,.01],['b3','Erfahrunghoch:Konfrontativ','Steigungsunterschied',-1.5,1.5,.01]];
+function playLeft(s){return `<div class="cap"><h2>Drehe selbst an den Koeffizienten</h2><p>Die Punkte bleiben stehen, die Geraden folgen den Reglern. Welche Werte passen am besten? Die Quadratsumme der Residuen zeigt es.</p></div>
+  <div class="ctl">${SL.map((q,i)=>`<div class="sl"><div class="top"><label for="p${i}">${q[1]} <small>${q[2]}</small></label><b id="pv${i}"></b></div><input type="range" id="p${i}" min="${q[3]}" max="${q[4]}" step="${q[5]}" value="${s.p[i]}"></div>`).join('')}</div>
+  <div class="der" id="der"></div>
+  <div class="sl"><div class="top"><span>Quadratsumme der Residuen</span><b id="rss"></b></div><div class="meter"><span id="rssm"></span></div><small id="rssn"></small></div>
+  <div class="row"><button class="btn pri" id="pOls">Kleinste-Quadrate-Lösung</button><button class="btn" id="pPar">Beste parallele Geraden</button><button class="btn" id="pI0">Interaktion = 0</button><label class="btn" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pRes" ${s.resid?'checked':''}> Residuen</label></div>`;}
+function playUpdate(){const b=st.p;SL.forEach((_,i)=>{document.getElementById('pv'+i).textContent=b[i].toFixed(i<2?2:4).replace('-','−');document.getElementById('p'+i).value=b[i];});
+  const rss=Y.reduce((t,y,i)=>t+(y-lineY(b,D[i],K[i]))**2,0);const r2=1-rss/TSS;
+  document.getElementById('rss').textContent=rss.toFixed(1);document.getElementById('rssm').style.width=Math.max(2,Math.min(100,100*M3.rss/rss))+'%';
+  document.getElementById('rssn').textContent=`Minimum ${M3.rss.toFixed(1)} · R² dieser Geraden: ${r2<-9?'< −9':r2.toFixed(3).replace('-','−')} (bestes: ${(1-M3.rss/TSS).toFixed(4)})`;
+  const xc=Math.abs(b[3])>1e-6?-b[1]/b[3]:null;
+  document.getElementById('der').innerHTML=[['Intercept hoch',f2(r4(b[0])+r4(b[1]))],['Steigung niedrig',f4(b[2])],['Steigung hoch',f4(r4(b[2])+r4(b[3]))],['Schnittpunkt bei',xc===null?'parallel':f1(xc)]].map(d=>`<div>${d[0]}<b>${d[1]}</b></div>`).join('');}
+
+/* ---------- live app ---------- */
+const svg=document.getElementById('plot'),left=document.getElementById('left'),nav=document.getElementById('nav');
+let F=null;
+function draw(){const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;F=frame(W,H);svg.innerHTML=plotSVG(W,H,st,'live').replace(/^<svg>|<\/svg>$/g,'');}
+function fitPre(root){(root||document).querySelectorAll('pre.r,.eq').forEach(p=>{p.style.fontSize=p.matches('.eq')?'14px':'16px';const w=p.scrollWidth,c=p.clientWidth;if(w>c)p.style.fontSize=Math.max(9,Math.floor((p.matches('.eq')?14:16)*c/w*10)/10)+'px';});}
+function render(){
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.mode===st.mode));
+  document.getElementById('bandLbl').classList.toggle('hidden',st.mode!=='guide');
+  document.getElementById('bands').checked=st.bands||(st.mode==='guide'&&st.step>=9);
+  document.getElementById('bands').disabled=st.step>=9;
+  document.getElementById('eqbox').classList.toggle('hidden',st.mode!=='guide');
+  if(st.mode==='guide'){const v=guideLeft(st);left.innerHTML=v.l;document.getElementById('eqbox').innerHTML=v.eq;
+    nav.innerHTML=`<button class="btn" id="prev" ${st.step===0?'disabled':''}>← Zurück</button><div class="dots">${STEPS.map((S,i)=>`<button data-step="${i}" title="${S.h}" aria-label="Schritt ${i}: ${S.h}" class="${i<st.step?'done':''}" aria-current="${i===st.step}"><span></span></button>`).join('')}</div><span class="count">Schritt ${st.step} / ${LAST}</span><button class="btn pri" id="next" ${st.step===LAST?'disabled':''}>Weiter →</button>`;}
+  else if(st.mode==='play'){left.innerHTML=playLeft(st);nav.innerHTML=`<span class="note" style="color:var(--mute);font-size:14px">Simulierte Daten, n = 52 (set.seed(123)). Tipp: Interaktion auf 0 setzen, dann sind die Geraden parallel.</span>`;playUpdate();}
+  else{left.innerHTML=cmpLeft(st);nav.innerHTML=`<span class="note" style="color:var(--mute);font-size:14px">Dieselben 52 Datenpunkte, drei Modelle.</span>`;}
+  fitPre(document.querySelector('.app'));draw();}
+function tween(key,to,ms,done){if(reduce){st[key]=to;render();return;}const from=st[key],t0=performance.now();
+  const stepF=t=>{const p=Math.min(1,(t-t0)/ms),e=p<.5?2*p*p:1-(-2*p+2)**2/2;st[key]=from+(to-from)*e;draw();if(p<1)requestAnimationFrame(stepF);else{render();done&&done();}};requestAnimationFrame(stepF);}
+function go(n){n=Math.max(0,Math.min(LAST,n));const prev=st.step;st.step=n;
+  if(n!==LAST)st.u=0;
+  try{history.replaceState(null,'','#schritt-'+n);}catch(e){}
+  if(n===6&&prev===5){st.a=0;render();tween('a',1,1400);}
+  else{st.a=1;if(n===LAST&&prev===LAST-1){st.u=0;render();setTimeout(()=>tween('u',1,1600),350);}else render();}}
+function setMode(m){st.mode=m;try{history.replaceState(null,'','#'+(m==='guide'?'schritt-'+st.step:m==='play'?'ausprobieren':'vergleich'));}catch(e){}render();}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.mode);});
+nav.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='prev')go(st.step-1);if(b.id==='next')go(st.step+1);if(b.dataset.step)go(+b.dataset.step);});
+document.getElementById('bands').addEventListener('change',e=>{st.bands=e.target.checked;draw();});
+left.addEventListener('input',e=>{const t=e.target;
+  if(t.id==='xq'){st.xq=+t.value;document.getElementById('xqv').textContent=st.xq;document.getElementById('xqd').textContent=f2(B[1]+B[3]*st.xq);draw();}
+  const m=t.id.match(/^p(\d)$/);if(m){st.p[+m[1]]=+t.value;playUpdate();draw();}
+  if(t.id==='pRes'){st.resid=t.checked;draw();}});
+left.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='cenT')tween('u',st.u>.5?0:1,1400);
+  if(b.dataset.cmp){st.cmp=+b.dataset.cmp;render();}
+  if(b.id==='pOls'){st.p=B.slice();playUpdate();draw();}
+  if(b.id==='pPar'){st.p=[M2.b[0],M2.b[1],M2.b[2],0];playUpdate();draw();}
+  if(b.id==='pI0'){st.p[3]=0;playUpdate();draw();}});
+let drag=false;
+const setX=e=>{if(!F)return;const r=svg.getBoundingClientRect();st.xq=Math.round(F.ix(e.clientX-r.left));const i=document.getElementById('xq');if(i){i.value=st.xq;document.getElementById('xqv').textContent=st.xq;document.getElementById('xqd').textContent=f2(B[1]+B[3]*st.xq);}draw();};
+svg.addEventListener('pointerdown',e=>{if(st.mode==='guide'&&st.step===8){drag=true;svg.setPointerCapture(e.pointerId);setX(e);}});
+svg.addEventListener('pointermove',e=>{if(drag)setX(e);});
+svg.addEventListener('pointerup',()=>drag=false);
+document.addEventListener('keydown',e=>{if(st.mode!=='guide'||e.target.matches('input'))return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(st.step+1);}
+  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(st.step-1);}});
+const ro=new ResizeObserver(()=>{fitPre(document.querySelector('.app'));draw();});ro.observe(svg);ro.observe(left);
+
+/* ---------- print pages (#druck) ---------- */
+function buildPrint(){document.body.classList.add('print');const P=document.getElementById('pages');let html='';
+  const list=[];STEPS.forEach((_,i)=>list.push({mode:'guide',step:i,a:1,u:i===LAST?1:0,xq:60,bands:i>=9}));
+  list.splice(LAST,0,{mode:'guide',step:LAST,a:1,u:0,xq:60,bands:true});
+  [1,2,3].forEach(c=>list.push({mode:'cmp',cmp:c}));
+  list.forEach((s,i)=>{html+=`<section class="page"><div class="ph"><h1>Regression mit Interaktion</h1><span class="sub">lm(Therapieerfolg ~ Erfahrung * Konfrontativ)</span><span class="n">${s.mode==='guide'?'Schritt '+s.step+' / '+LAST:'Modellvergleich'}</span></div><div class="pb"><div class="pl">${s.mode==='guide'?guideLeft(s).l:cmpLeft(s)}</div><div class="prc"><div class="pr" data-i="${i}"></div>${s.mode==='guide'?`<div class="eq">${guideLeft(s).eq}</div>`:''}</div></div></section>`;});
+  P.innerHTML=html;P.querySelectorAll('.inl,.row,.seg,.hint').forEach(e=>e.remove());
+  P.querySelectorAll('.pr').forEach(d=>{const s=list[+d.dataset.i];d.innerHTML=plotSVG(d.clientWidth,d.clientHeight,s,'p'+d.dataset.i);});
+  fitPre(P);document.body.dataset.ready='1';}
+
+function boot(){const h=location.hash.slice(1);
+  if(h==='druck'){buildPrint();return;}
+  const m=h.match(/^schritt-(\d+)$/);if(m)st.step=Math.min(LAST,+m[1]);
+  if(h==='ausprobieren')st.mode='play';if(h==='vergleich')st.mode='cmp';
+  if(st.step===LAST)st.u=1;render();}
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h==='druck'){buildPrint();return;}const m=h.match(/^schritt-(\d+)$/);if(m){st.mode='guide';go(+m[1]);}else if(h==='ausprobieren')setMode('play');else if(h==='vergleich')setMode('cmp');});
+(document.fonts?document.fonts.ready:Promise.resolve()).then(boot,boot);
+}
+</script>
+</body>
+</html>
